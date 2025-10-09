@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { auth } from "@clerk/nextjs/server";
-import { db } from "@/lib/prisma";
+import { checkUser } from "@/lib/checkUser";
 import { serializeCarData } from "@/lib/helpers";
+import { db } from "@/lib/prisma";
+import { auth } from "@clerk/nextjs/server";
+import { revalidatePath } from "next/cache";
 
 /**
  * Books a test drive for a car
@@ -20,11 +21,8 @@ export async function bookTestDrive({
     const { userId } = await auth();
     if (!userId) throw new Error("You must be logged in to book a test drive");
 
-    // Find user in our database
-    const user = await db.user.findUnique({
-      where: { clerkUserId: userId },
-    });
-
+    // Find user in our database (will create if not exists)
+    const user = await checkUser();
     if (!user) throw new Error("User not found in database");
 
     // Check if car exists and is available
@@ -93,11 +91,8 @@ export async function getUserTestDrives() {
       };
     }
 
-    // Get the user from our database
-    const user = await db.user.findUnique({
-      where: { clerkUserId: userId },
-    });
-
+    // Get the user from our database (will create if not exists)
+    const user = await checkUser();
     if (!user) {
       return {
         success: false,

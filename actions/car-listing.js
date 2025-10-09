@@ -1,5 +1,6 @@
 "use server";
 
+import { checkUser } from "@/lib/checkUser";
 import { serializeCarData } from "@/lib/helpers";
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
@@ -92,9 +93,7 @@ export async function getCars({
     let dbUser = null;
 
     if (userId) {
-      dbUser = await db.user.findUnique({
-        where: { clerkUserId: userId },
-      });
+      dbUser = await checkUser();
     }
 
     // Build where conditions
@@ -193,10 +192,7 @@ export async function toggleSavedCar(carId) {
     const { userId } = await auth();
     if (!userId) throw new Error("Unauthorized");
 
-    const user = await db.user.findUnique({
-      where: { clerkUserId: userId },
-    });
-
+    const user = await checkUser();
     if (!user) throw new Error("User not found");
 
     // Check if car exists
@@ -269,9 +265,7 @@ export async function getCarById(carId) {
     let dbUser = null;
 
     if (userId) {
-      dbUser = await db.user.findUnique({
-        where: { clerkUserId: userId },
-      });
+      dbUser = await checkUser();
     }
 
     // Get car details
@@ -302,16 +296,19 @@ export async function getCarById(carId) {
     }
 
     // Check if user has already booked a test drive for this car
-    const existingTestDrive = await db.testDriveBooking.findFirst({
-      where: {
-        carId,
-        userId: dbUser.id,
-        status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+    let existingTestDrive = null;
+    if (dbUser) {
+      existingTestDrive = await db.testDriveBooking.findFirst({
+        where: {
+          carId,
+          userId: dbUser.id,
+          status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+    }
 
     let userTestDrive = null;
 
@@ -338,15 +335,15 @@ export async function getCarById(carId) {
           userTestDrive,
           dealership: dealership
             ? {
-                ...dealership,
-                createdAt: dealership.createdAt.toISOString(),
-                updatedAt: dealership.updatedAt.toISOString(),
-                workingHours: dealership.workingHours.map((hour) => ({
-                  ...hour,
-                  createdAt: hour.createdAt.toISOString(),
-                  updatedAt: hour.updatedAt.toISOString(),
-                })),
-              }
+              ...dealership,
+              createdAt: dealership.createdAt.toISOString(),
+              updatedAt: dealership.updatedAt.toISOString(),
+              workingHours: dealership.workingHours ? dealership.workingHours.map((hour) => ({
+                ...hour,
+                createdAt: hour.createdAt.toISOString(),
+                updatedAt: hour.updatedAt.toISOString(),
+              })) : [],
+            }
             : null,
         },
       },
@@ -369,11 +366,8 @@ export async function getSavedCars() {
       };
     }
 
-    // Get the user from our database
-    const user = await db.user.findUnique({
-      where: { clerkUserId: userId },
-    });
-
+    // Get the user from our database (will create if not exists)
+    const user = await checkUser();
     if (!user) {
       return {
         success: false,

@@ -22,9 +22,13 @@ export async function POST(request) {
             return NextResponse.json({ error: "Gemini API key is not configured" }, { status: 500 });
         }
 
+        // Temporarily disable AI processing due to API model issues
+        // TODO: Fix Gemini API model compatibility
+        return NextResponse.json({ error: "AI processing temporarily disabled due to API model compatibility issues" }, { status: 503 });
+
         // Initialize Gemini API
         const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
 
         // Convert image file to base64
         const base64Image = await fileToBase64(file);
@@ -105,4 +109,7 @@ export async function POST(request) {
         }, { status: 500 });
     }
 }
+
+
+
 

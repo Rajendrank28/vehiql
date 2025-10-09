@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "lucide-react";
-import { TestDriveCard } from "@/components/test-drive-card";
-import useFetch from "@/hooks/use-fetch";
 import { cancelTestDrive } from "@/actions/test-drive";
+import { TestDriveCard } from "@/components/test-drive-card";
+import { Button } from "@/components/ui/button";
+import useFetch from "@/hooks/use-fetch";
+import { Calendar } from "lucide-react";
+import Link from "next/link";
 
 export function ReservationsList({ initialData }) {
   const {
@@ -22,23 +22,27 @@ export function ReservationsList({ initialData }) {
   // Group bookings by status
   const upcomingBookings = initialData?.data?.filter((booking) =>
     ["PENDING", "CONFIRMED"].includes(booking.status)
-  );
+  ) || [];
 
   const pastBookings = initialData?.data?.filter((booking) =>
     ["COMPLETED", "CANCELLED", "NO_SHOW"].includes(booking.status)
-  );
+  ) || [];
 
-  // No reservations
-  if (initialData?.data?.length === 0) {
+  // No reservations or error
+  if (!initialData?.success || initialData?.data?.length === 0) {
     return (
       <div className="min-h-[400px] flex flex-col items-center justify-center text-center p-8 border rounded-lg bg-gray-50">
         <div className="bg-gray-100 p-4 rounded-full mb-4">
           <Calendar className="h-8 w-8 text-gray-500" />
         </div>
-        <h3 className="text-lg font-medium mb-2">No Reservations Found</h3>
+        <h3 className="text-lg font-medium mb-2">
+          {!initialData?.success ? "Error Loading Reservations" : "No Reservations Found"}
+        </h3>
         <p className="text-gray-500 mb-6 max-w-md">
-          You don't have any test drive reservations yet. Browse our cars and
-          book a test drive to get started.
+          {!initialData?.success
+            ? "There was an error loading your reservations. Please try again later."
+            : "You don't have any test drive reservations yet. Browse our cars and book a test drive to get started."
+          }
         </p>
         <Button variant="default" asChild>
           <Link href="/cars">Browse Cars</Link>

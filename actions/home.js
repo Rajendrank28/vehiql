@@ -72,9 +72,13 @@ export async function processImageSearch(file) {
       throw new Error("Gemini API key is not configured");
     }
 
+    // Temporarily disable AI processing due to API model issues
+    // TODO: Fix Gemini API model compatibility
+    throw new Error("AI image search temporarily disabled. Please use text search instead.");
+
     // Initialize Gemini API
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
 
     // Convert image file to base64
     const base64Image = await fileToBase64(file);

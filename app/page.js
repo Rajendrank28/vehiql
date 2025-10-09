@@ -147,7 +147,7 @@ export default async function Home() {
                 <div className="overflow-hidden rounded-lg flex justify-end h-28 mb-4 relative">
                   <Image
                     src={
-                      type.imageUrl || `/body/${type.name.toLowerCase()}.webp`
+                      type.imageUrl || `/body/${type.name.toLowerCase()}.png`
                     }
                     alt={type.name}
                     fill
